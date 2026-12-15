@@ -203,8 +203,9 @@ body {
 }
 
 .brand-logo {
-  width: 44px;
-  height: 36px;
+  height: 28px;
+  max-width: 120px;
+  width: auto;
   border-radius: var(--radius-control);
   flex-shrink: 0;
   object-fit: contain;
