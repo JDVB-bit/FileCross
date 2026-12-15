@@ -57,7 +57,7 @@ class ReconciliationService:
 
             # Reconcile
             result = self.engine.reconcile(movimientos_banco, registros_contables)
-            result.hojas_procesados = hojas_leidas
+            result.hojas_procesadas = hojas_leidas
             result.hojas_omitidas = hojas_omitidas
 
             # Write report
