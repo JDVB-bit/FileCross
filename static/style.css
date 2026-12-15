@@ -101,7 +101,7 @@
 
 /* --- Dark mode --- */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --color-bg: #0a0a0a;
     --color-card: #111111;
     --color-raised: #1a1a1a;
@@ -136,8 +136,80 @@
   }
 }
 
+/* Explicit theme override via [data-theme] attribute */
+:root[data-theme="dark"] {
+  --color-bg: #0a0a0a;
+  --color-card: #111111;
+  --color-raised: #1a1a1a;
+  --color-hairline: #ffffff14;
+  --color-border: #ffffff1a;
+  --color-text: #fafafa;
+  --color-text-secondary: #cccccc;
+  --color-text-muted: #999999;
+  --color-accent: #00cc66;
+  --color-accent-hover: #00e673;
+  --color-accent-light: #00331a;
+  --color-accent-text: #b3ffd9;
+  --color-accent-focus: #004422;
+  --color-positive: #00e673;
+  --color-positive-bg: #00331a;
+  --color-positive-text: #b3ffd9;
+  --color-negative: #ff4444;
+  --color-negative-bg: #330000;
+  --color-negative-text: #ffaaaa;
+  --color-alert-bg: #330000;
+  --color-alert-border: #550000;
+  --color-alert-text: #ff8888;
+  --color-alert-icon: #ff4444;
+  --color-badge-bg: var(--color-raised);
+  --color-badge-text: var(--color-text-muted);
+  --color-badge-success-bg: var(--color-positive-bg);
+  --color-badge-success-text: var(--color-positive-text);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,0.6);
+}
+
+:root[data-theme="light"] {
+  --color-bg: #fafafa;
+  --color-card: #ffffff;
+  --color-raised: #f4f4f4;
+  --color-hairline: #00000014;
+  --color-border: #0000001a;
+  --color-text: #000000;
+  --color-text-secondary: #333333;
+  --color-text-muted: #666666;
+  --color-accent: #006633;
+  --color-accent-hover: #005229;
+  --color-accent-light: #e6f4ec;
+  --color-accent-text: #004422;
+  --color-accent-focus: #b8e5d0;
+  --color-positive: #007733;
+  --color-positive-bg: #e6f4ec;
+  --color-positive-text: #004422;
+  --color-negative: #cc0000;
+  --color-negative-bg: #fdeaea;
+  --color-negative-text: #880000;
+  --color-alert-bg: #fff0f0;
+  --color-alert-border: #ffcccc;
+  --color-alert-text: #aa0000;
+  --color-alert-icon: #aa0000;
+  --color-badge-bg: var(--color-raised);
+  --color-badge-text: var(--color-text-muted);
+  --color-badge-success-bg: var(--color-positive-bg);
+  --color-badge-success-text: var(--color-positive-text);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,0.1);
+}
+
 /* --- Reset & Base --- */
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Ensure [hidden] attribute works (not overridden by display:flex etc.) */
+[hidden] { display: none !important; }
 
 html {
   -webkit-font-smoothing: antialiased;

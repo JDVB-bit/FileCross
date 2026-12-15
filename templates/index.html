@@ -217,6 +217,32 @@
             initThemeToggle();
         });
 
+        // Module-level validation functions (called from multiple places)
+        function validateForm() {
+            const pdfInput = document.getElementById('archivo_pdf');
+            const excelInput = document.getElementById('archivo_excel');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (!pdfInput || !excelInput || !submitBtn) return;
+            
+            const hasPdf = pdfInput.files && pdfInput.files.length > 0;
+            const hasExcel = excelInput.files && excelInput.files.length > 0;
+            submitBtn.disabled = !(hasPdf && hasExcel);
+            
+            // Sync visual state for both drop zones
+            syncDropZoneState(document.getElementById('pdfDropZone'), pdfInput);
+            syncDropZoneState(document.getElementById('excelDropZone'), excelInput);
+        }
+        
+        function syncDropZoneState(zone, input) {
+            if (!zone || !input) return;
+            if (input.files && input.files.length > 0) {
+                zone.classList.add('has-file');
+            } else {
+                zone.classList.remove('has-file');
+            }
+        }
+
         function initFileUploads() {
             const dropZones = document.querySelectorAll('.file-drop-zone');
             
@@ -309,24 +335,6 @@
             const pdfInput = document.getElementById('archivo_pdf');
             const excelInput = document.getElementById('archivo_excel');
 
-            function validateForm() {
-                const hasPdf = pdfInput.files && pdfInput.files.length > 0;
-                const hasExcel = excelInput.files && excelInput.files.length > 0;
-                submitBtn.disabled = !(hasPdf && hasExcel);
-                
-                // Sync visual state for both drop zones
-                syncDropZoneState(document.getElementById('pdfDropZone'), pdfInput);
-                syncDropZoneState(document.getElementById('excelDropZone'), excelInput);
-            }
-            
-            function syncDropZoneState(zone, input) {
-                if (input.files && input.files.length > 0) {
-                    zone.classList.add('has-file');
-                } else {
-                    zone.classList.remove('has-file');
-                }
-            }
-
             // Initial validation
             validateForm();
             // Ensure drop zone visual state matches input state on load
@@ -353,8 +361,6 @@
                 // The form will submit normally, page will reload with results
             });
         }
-
-        function initCounterAnimation() {
             const counters = document.querySelectorAll('.summary-value[data-count]');
             
             const observer = new IntersectionObserver((entries) => {

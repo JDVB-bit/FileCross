@@ -1,6 +1,7 @@
 """Reconciliation engine - core matching logic."""
 
 from collections import defaultdict, deque
+from datetime import date
 from decimal import Decimal
 
 from config import config
