@@ -84,73 +84,98 @@ def extraer_movimientos_pdf(ruta):
 
 def leer_excel(ruta):
     libro = load_workbook(ruta, read_only=True, data_only=True)
-    hoja = libro.active
-    filas = hoja.iter_rows(values_only=True)
-
-    encabezados = next(filas, None)
-    if not encabezados:
-        raise ValueError("El Excel está vacío.")
-
-    encabezados = [str(x).strip() if x is not None else "" for x in encabezados]
-    posiciones = {nombre: indice for indice, nombre in enumerate(encabezados)}
-
-    faltantes = [col for col in columnas_contables if col not in posiciones]
-    if faltantes:
-        raise ValueError(
-            "Faltan columnas en el Excel: " + ", ".join(faltantes)
-        )
-
     registros = []
-    for numero, fila in enumerate(filas, start=2):
-        if not any(valor is not None for valor in fila):
+    hojas_leidas = []
+    hojas_omitidas = []
+
+    for hoja in libro.worksheets:
+        filas = hoja.iter_rows(values_only=True)
+        encabezados = next(filas, None)
+
+        if not encabezados or not any(valor is not None for valor in encabezados):
+            hojas_omitidas.append(hoja.title)
             continue
 
-        registro = {col: fila[posiciones[col]] for col in columnas_contables}
-        fecha_original = registro["Fecha"]
+        encabezados = [
+            str(valor).strip() if valor is not None else ""
+            for valor in encabezados
+        ]
+        posiciones = {nombre: indice for indice, nombre in enumerate(encabezados)}
 
-        if isinstance(fecha_original, datetime):
-            fecha = fecha_original.date()
-        elif isinstance(fecha_original, date):
-            fecha = fecha_original
-        else:
-            try:
-                fecha = datetime.strptime(str(fecha_original).strip(), "%d/%m/%Y").date()
-            except ValueError:
+        if not all(columna in posiciones for columna in columnas_contables):
+            if any(any(valor is not None for valor in fila) for fila in filas):
+                hojas_omitidas.append(hoja.title)
+            continue
+
+        cantidad_hoja = 0
+
+        for numero, fila in enumerate(filas, start=2):
+            if not any(valor is not None for valor in fila):
+                continue
+
+            registro = {
+                columna: fila[posiciones[columna]]
+                if posiciones[columna] < len(fila) else None
+                for columna in columnas_contables
+            }
+
+            fecha_original = registro["Fecha"]
+
+            if isinstance(fecha_original, datetime):
+                fecha = fecha_original.date()
+            elif isinstance(fecha_original, date):
+                fecha = fecha_original
+            else:
                 try:
-                    fecha = datetime.strptime(str(fecha_original).strip(), "%Y-%m-%d").date()
+                    fecha = datetime.strptime(
+                        str(fecha_original).strip(), "%d/%m/%Y"
+                    ).date()
                 except ValueError:
-                    raise ValueError(
-                        f"Fecha no válida en el Excel, fila {numero}: {fecha_original}"
-                    )
+                    try:
+                        fecha = datetime.strptime(
+                            str(fecha_original).strip(), "%Y-%m-%d"
+                        ).date()
+                    except ValueError:
+                        raise ValueError(
+                            f"Fecha no válida en la hoja '{hoja.title}', "
+                            f"fila {numero}: {fecha_original}"
+                        )
 
-        debito = convertir_decimal(registro["Débito"])
-        credito = convertir_decimal(registro["Crédito"])
+            debito = convertir_decimal(registro["Débito"])
+            credito = convertir_decimal(registro["Crédito"])
 
-        if debito < 0 or credito < 0:
-            raise ValueError(
-                f"Débito o Crédito negativo en la fila {numero}. "
-                "Revisa la estructura del Excel."
-            )
+            if debito < 0 or credito < 0:
+                raise ValueError(
+                    f"Débito o Crédito negativo en '{hoja.title}', fila {numero}."
+                )
 
-        if debito > 0 and credito > 0:
-            raise ValueError(
-                f"La fila {numero} tiene Débito y Crédito al mismo tiempo. "
-                "Se requiere revisión."
-            )
+            if debito > 0 and credito > 0:
+                raise ValueError(
+                    f"La fila {numero} de '{hoja.title}' tiene Débito y "
+                    "Crédito al mismo tiempo."
+                )
 
-        registro["Fecha"] = fecha
-        registro["Débito"] = debito
-        registro["Crédito"] = credito
-        registro["_fila_excel"] = numero
-        registro["_valor_firmado"] = debito if debito > 0 else -credito
-        registros.append(registro)
+            registro["Fecha"] = fecha
+            registro["Débito"] = debito
+            registro["Crédito"] = credito
+            registro["_hoja_excel"] = hoja.title
+            registro["_fila_excel"] = numero
+            registro["_valor_firmado"] = debito if debito > 0 else -credito
+            registros.append(registro)
+            cantidad_hoja += 1
+
+        if cantidad_hoja:
+            hojas_leidas.append({"hoja": hoja.title, "registros": cantidad_hoja})
 
     libro.close()
 
     if not registros:
-        raise ValueError("El Excel no contiene registros contables.")
+        raise ValueError(
+            "No se encontraron registros en ninguna pestaña con las ocho "
+            "columnas contables requeridas."
+        )
 
-    return registros
+    return registros, hojas_leidas, hojas_omitidas
 
 def clave_conciliacion(fecha, valor):
     return fecha, valor.quantize(Decimal("0.01"))
@@ -183,6 +208,8 @@ def conciliar(movimientos_banco, registros_contables):
                 "Valor banco": movimiento["Valor"],
                 "Saldo banco": movimiento["Saldo"],
                 "Página PDF": movimiento["Página"],
+                "Hoja Excel": registro["_hoja_excel"],
+                "Fila Excel": registro["_fila_excel"],
                 "Cuenta": registro["Cuenta"],
                 "Fecha contable": registro["Fecha"],
                 "Documento": registro["IdCuentaContableDocumento"],
@@ -190,35 +217,68 @@ def conciliar(movimientos_banco, registros_contables):
                 "Tercero": registro["IdTercero"],
                 "Débito": registro["Débito"],
                 "Verificado": registro["Verificado"],
-                "Crédito": registro["Crédito"],
-                "Fila Excel": registro["_fila_excel"]
+                "Crédito": registro["Crédito"]
             })
         else:
-            pendientes_banco.append(movimiento)
+            pendientes_banco.append({
+                **movimiento,
+                "Resultado": "No conciliado",
+                "Motivo": "No se encontró un registro contable con la misma fecha y el mismo importe."
+            })
 
-    pendientes_contables = [
-        {k: v for k, v in registro.items() if not k.startswith("_")}
-        for indice, registro in enumerate(registros_contables)
-        if indice not in indices_usados
-    ]
+    pendientes_contables = []
+
+    for indice, registro in enumerate(registros_contables):
+        if indice in indices_usados:
+            continue
+
+        pendientes_contables.append({
+            "Hoja Excel": registro["_hoja_excel"],
+            "Fila Excel": registro["_fila_excel"],
+            "Cuenta": registro["Cuenta"],
+            "Fecha": registro["Fecha"],
+            "IdCuentaContableDocumento": registro["IdCuentaContableDocumento"],
+            "Nota": registro["Nota"],
+            "IdTercero": registro["IdTercero"],
+            "Débito": registro["Débito"],
+            "Verificado": registro["Verificado"],
+            "Crédito": registro["Crédito"],
+            "Resultado": "No conciliado",
+            "Motivo": "No se encontró un movimiento bancario con la misma fecha y el mismo importe."
+        })
 
     return conciliados, pendientes_banco, pendientes_contables
 
-def guardar_resultado(ruta, movimientos_banco, conciliados, pendientes_banco, pendientes_contables):
+def guardar_resultado(
+    ruta, movimientos_banco, conciliados, pendientes_banco,
+    pendientes_contables, registros_contables, hojas_leidas, hojas_omitidas
+):
     libro = Workbook()
     resumen = libro.active
     resumen.title = "Resumen"
 
     resumen.append(["Concepto", "Cantidad"])
     resumen.append(["Movimientos extraídos del banco", len(movimientos_banco)])
-    resumen.append(["Registros contables", len(pendientes_contables) + len(conciliados)])
+    resumen.append(["Registros contables de todas las pestañas", len(registros_contables)])
     resumen.append(["Conciliados", len(conciliados)])
     resumen.append(["Pendientes del banco", len(pendientes_banco)])
     resumen.append(["Pendientes de contabilidad", len(pendientes_contables)])
     resumen.append([])
-    resumen.append(["Criterio utilizado"])
-    resumen.append(["Coincidencia exacta por fecha y valor con signo."])
-    resumen.append(["Banco positivo = Débito; banco negativo = Crédito."])
+    resumen.append(["Pestañas contables procesadas", "Registros"])
+    for elemento in hojas_leidas:
+        resumen.append([elemento["hoja"], elemento["registros"]])
+
+    if hojas_omitidas:
+        resumen.append([])
+        resumen.append(["Pestañas omitidas por no tener la estructura contable"])
+        for nombre in hojas_omitidas:
+            resumen.append([nombre])
+
+    resumen.append([])
+    resumen.append(["Criterio de conciliación"])
+    resumen.append(["Coincidencia exacta por fecha e importe con signo."])
+    resumen.append(["Banco positivo se compara con Débito; banco negativo con Crédito."])
+    resumen.append(["Cada registro contable se utiliza como máximo una vez."])
 
     hojas = [
         ("Movimientos banco", movimientos_banco),
@@ -237,19 +297,25 @@ def guardar_resultado(ruta, movimientos_banco, conciliados, pendientes_banco, pe
         hoja.append(encabezados)
 
         for registro in registros:
-            hoja.append([
-                float(valor) if isinstance(valor, Decimal)
-                else valor.isoformat() if isinstance(valor, date)
-                else valor
-                for valor in [registro.get(col) for col in encabezados]
-            ])
+            valores = []
+            for columna in encabezados:
+                valor = registro.get(columna)
+                if isinstance(valor, Decimal):
+                    valor = float(valor)
+                elif isinstance(valor, date):
+                    valor = valor.isoformat()
+                valores.append(valor)
+            hoja.append(valores)
 
     for hoja in libro.worksheets:
         hoja.freeze_panes = "A2"
         hoja.auto_filter.ref = hoja.dimensions
         for columna in hoja.columns:
             letra = columna[0].column_letter
-            ancho = min(max(len(str(celda.value or "")) for celda in columna) + 2, 42)
+            ancho = min(
+                max(len(str(celda.value or "")) for celda in columna) + 2,
+                48
+            )
             hoja.column_dimensions[letra].width = max(ancho, 12)
 
     libro.save(ruta)
@@ -287,7 +353,7 @@ def inicio():
             archivo_excel.save(ruta_excel)
 
             movimientos_banco = extraer_movimientos_pdf(ruta_pdf)
-            registros_contables = leer_excel(ruta_excel)
+            registros_contables, hojas_leidas, hojas_omitidas = leer_excel(ruta_excel)
 
             conciliados, pendientes_banco, pendientes_contables = conciliar(
                 movimientos_banco, registros_contables
@@ -298,7 +364,10 @@ def inicio():
                 movimientos_banco,
                 conciliados,
                 pendientes_banco,
-                pendientes_contables
+                pendientes_contables,
+                registros_contables,
+                hojas_leidas,
+                hojas_omitidas
             )
 
             ruta_pdf.unlink(missing_ok=True)
@@ -308,6 +377,7 @@ def inicio():
                 "id": identificador,
                 "movimientos_banco": len(movimientos_banco),
                 "registros_contables": len(registros_contables),
+                "pestanas_procesadas": len(hojas_leidas),
                 "conciliados": len(conciliados),
                 "pendientes_banco": len(pendientes_banco),
                 "pendientes_contables": len(pendientes_contables)
