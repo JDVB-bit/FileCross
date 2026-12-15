@@ -1,204 +1,54 @@
-
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>FileCross | Cruce de archivos</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <title>Conciliación bancaria</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
-
-    <main class="container">
-
-        <header class="header">
-            <div class="logo">
-                <span class="logo-icon">FC</span>
-
-                <div>
-                    <h1>FileCross - DiamantFerre</h1>
-            
-                </div>
+    <main class="contenedor">
+        <header>
+            <div class="marca">CB</div>
+            <div>
+                <h1>Conciliación bancaria</h1>
+                <p>Compara el extracto del banco con tus registros contables.</p>
             </div>
-
-            <span class="status">Sistema local</span>
         </header>
 
+        <section class="panel">
+            <h2>Seleccionar archivos</h2>
+            <form method="POST" enctype="multipart/form-data">
+                <label for="archivo_pdf">Extracto bancario (PDF)</label>
+                <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required>
 
-        <section class="intro">
-            <h2>Cruce de información</h2>
+                <label for="archivo_excel">Archivo contable (Excel)</label>
+                <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required>
 
-            <p>
-                Selecciona dos archivos planos para identificar
-                registros coincidentes y diferencias entre ellos.
-            </p>
+                <button type="submit">Procesar conciliación</button>
+            </form>
+            {% if error %}
+                <div class="alerta">{{ error }}</div>
+            {% endif %}
         </section>
-
-
-        <form method="POST"
-              enctype="multipart/form-data"
-              class="upload-form">
-
-            <section class="upload-section">
-
-                <h3>01. Seleccionar archivos</h3>
-
-                <div class="file-grid">
-
-                    <div class="file-card">
-
-                        <label for="archivo_a">
-                            Archivo A
-                        </label>
-
-                        <input
-                            type="file"
-                            id="archivo_a"
-                            name="archivo_a"
-                            accept=".txt"
-                            required
-                        >
-
-                        <p>Selecciona el primer archivo TXT.</p>
-
-                    </div>
-
-
-                    <div class="file-card">
-
-                        <label for="archivo_b">
-                            Archivo B
-                        </label>
-
-                        <input
-                            type="file"
-                            id="archivo_b"
-                            name="archivo_b"
-                            accept=".txt"
-                            required
-                        >
-
-                        <p>Selecciona el segundo archivo TXT.</p>
-
-                    </div>
-
-                </div>
-
-
-                <button type="submit" class="compare-button">
-                    Comparar archivos
-                </button>
-
-            </section>
-
-        </form>
-
-
-        {% if error %}
-
-        <section class="error-box">
-            <strong>Error:</strong> {{ error }}
-        </section>
-
-        {% endif %}
-
 
         {% if resultado %}
-
-        <section class="results-section">
-
-            <h3>02. Resultados del cruce</h3>
-
-            <div class="summary-grid">
-
-                <div class="summary-card blue">
-                    <span>Solo en A</span>
-                    <strong>{{ resultado.solo_a }}</strong>
-                </div>
-
-                <div class="summary-card green">
-                    <span>Solo en B</span>
-                    <strong>{{ resultado.solo_b }}</strong>
-                </div>
-
-                <div class="summary-card purple">
-                    <span>Coincidentes</span>
-                    <strong>{{ resultado.coincidentes }}</strong>
-                </div>
-
+        <section class="panel">
+            <h2>Resultado del proceso</h2>
+            <div class="resumen">
+                <div><span>Movimientos banco</span><strong>{{ resultado.movimientos_banco }}</strong></div>
+                <div><span>Registros contables</span><strong>{{ resultado.registros_contables }}</strong></div>
+                <div><span>Conciliados</span><strong>{{ resultado.conciliados }}</strong></div>
+                <div><span>Pendientes del banco</span><strong>{{ resultado.pendientes_banco }}</strong></div>
+                <div><span>Pendientes contables</span><strong>{{ resultado.pendientes_contables }}</strong></div>
             </div>
-
-
-            <div class="result-list">
-
-                <div class="result-item">
-                    <div>
-                        <h4>Registros exclusivos de A</h4>
-                        <p>{{ resultado.solo_a }} registros</p>
-                    </div>
-
-                    <a href="{{ url_for(
-                        'descargar',
-                        identificador=resultado.id,
-                        nombre='solo_archivo_A.txt'
-                    ) }}">
-                        Descargar
-                    </a>
-                </div>
-
-
-                <div class="result-item">
-                    <div>
-                        <h4>Registros exclusivos de B</h4>
-                        <p>{{ resultado.solo_b }} registros</p>
-                    </div>
-
-                    <a href="{{ url_for(
-                        'descargar',
-                        identificador=resultado.id,
-                        nombre='solo_archivo_B.txt'
-                    ) }}">
-                        Descargar
-                    </a>
-                </div>
-
-
-                <div class="result-item">
-                    <div>
-                        <h4>Registros coincidentes</h4>
-                        <p>{{ resultado.coincidentes }} registros</p>
-                    </div>
-
-                    <a href="{{ url_for(
-                        'descargar',
-                        identificador=resultado.id,
-                        nombre='coincidentes.txt'
-                    ) }}">
-                        Descargar
-                    </a>
-                </div>
-
-            </div>
-
-            <div class="success-message">
-                Cruce finalizado correctamente.
-            </div>
-
+            <a class="descarga" href="{{ url_for('descargar', identificador=resultado.id) }}">
+                Descargar informe de conciliación
+            </a>
         </section>
-
         {% endif %}
 
-
-        <footer>
-            Hecho por Juan Vieda
-        </footer>
-
+        <p class="nota">Los archivos se procesan localmente en este equipo. No se envían a servicios externos.</p>
     </main>
-
 </body>
 </html>

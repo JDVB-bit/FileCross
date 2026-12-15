@@ -1,215 +1,340 @@
-
-import csv
+import re
 import uuid
-
+from collections import defaultdict, deque
+from datetime import datetime, date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+
+import pdfplumber
 from flask import Flask, render_template, request, send_from_directory
+from openpyxl import load_workbook, Workbook
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-
-archivo_a = "archivoA.txt"
-archivo_b = "archivoB.txt"
-
-separador = ';'
-campo_id = "cedula"
-codificacion = "utf-8-sig"
+app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
 carpeta_salida = Path("resultados")
-
-app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
-
 carpeta_salida.mkdir(exist_ok=True)
 
+columnas_banco = ["Fecha", "Descripción", "Valor", "Saldo", "Página"]
+columnas_contables = [
+    "Cuenta", "Fecha", "IdCuentaContableDocumento", "Nota",
+    "IdTercero", "Débito", "Verificado", "Crédito"
+]
 
-def validar_archivo(archivo):
+patron_movimiento = re.compile(
+    r"^\s*(\d{1,2}/\d{1,2})\s+(.+?)\s+(-?[\d,]*\.\d{2})\s+([\d,]*\.\d{2})\s*$"
+)
 
-    if not archivo or not archivo.filename:
-        raise ValueError("Debes seleccionar los dos archivos.")
+def convertir_decimal(valor):
+    if valor is None or str(valor).strip() == "":
+        return Decimal("0.00")
+    texto = str(valor).strip().replace("$", "").replace(",", "")
+    try:
+        return Decimal(texto).quantize(Decimal("0.01"))
+    except InvalidOperation:
+        raise ValueError(f"Valor monetario no válido: {valor}")
 
-    extension = Path(secure_filename(archivo.filename)).suffix.lower()
+def extraer_movimientos_pdf(ruta):
+    movimientos = []
+    anio = None
 
-    if extension != ".txt":
-        raise ValueError("Solo se permiten archivos TXT.")
+    with pdfplumber.open(ruta) as documento:
+        for pagina in documento.pages:
+            texto = pagina.extract_text() or ""
 
-
-def cargar_archivo(ruta):
-
-    registros = []
-
-    with open(ruta, "r", encoding=codificacion, newline="") as archivo:
-        lector = csv.DictReader(archivo, delimiter=separador)
-
-        if not lector.fieldnames or campo_id not in lector.fieldnames:
-            raise ValueError(
-                f"No se encontro la columna '{campo_id}' en {ruta.name}"
-            )
-
-        for numero, fila in enumerate(lector, start=2):
-
-            identificador = (fila.get(campo_id) or "").strip()
-
-            if not identificador:
-                raise ValueError(
-                    f"Identificador vacio en {ruta.name}, linea {numero}"
+            if anio is None:
+                coincidencia_anio = re.search(
+                    r"HASTA:\s*(\d{4})/\d{2}/\d{2}", texto
                 )
+                if coincidencia_anio:
+                    anio = int(coincidencia_anio.group(1))
 
-            registros.append(fila)
+            for linea in texto.splitlines():
+                coincidencia = patron_movimiento.match(linea)
+                if not coincidencia:
+                    continue
 
-    return registros, lector.fieldnames
+                fecha_texto, descripcion, valor_texto, saldo_texto = coincidencia.groups()
+                dia, mes = map(int, fecha_texto.split("/"))
 
+                if anio is None:
+                    anio = 2026
 
-def cruzar_archivos(registros_a, registros_b):
+                try:
+                    fecha = date(anio, mes, dia)
+                except ValueError:
+                    continue
 
-    ids_a = {fila[campo_id].strip() for fila in registros_a}
-    ids_b = {fila[campo_id].strip() for fila in registros_b}
+                movimientos.append({
+                    "Fecha": fecha,
+                    "Descripción": descripcion.strip(),
+                    "Valor": convertir_decimal(valor_texto),
+                    "Saldo": convertir_decimal(saldo_texto),
+                    "Página": pagina.page_number
+                })
 
-    ids_solo_a = ids_a - ids_b
-    ids_solo_b = ids_b - ids_a
-    ids_comunes = ids_a & ids_b
-
-    solo_a = [
-        fila for fila in registros_a
-        if fila[campo_id].strip() in ids_solo_a
-    ]
-
-    solo_b = [
-        fila for fila in registros_b
-        if fila[campo_id].strip() in ids_solo_b
-    ]
-
-    coincidencias = [
-        fila for fila in registros_a
-        if fila[campo_id].strip() in ids_comunes
-    ]
-
-    return solo_a, solo_b, coincidencias
-
-
-def guardar_archivo(ruta, registros, columnas):
-
-    with open(ruta, "w", encoding=codificacion, newline="") as archivo:
-
-        escritor = csv.DictWriter(
-            archivo,
-            fieldnames=columnas,
-            delimiter=separador
+    if not movimientos:
+        raise ValueError(
+            "No se encontraron movimientos en el PDF. "
+            "Verifica que sea un extracto bancario con texto seleccionable."
         )
 
-        escritor.writeheader()
-        escritor.writerows(registros)
+    return movimientos
 
+def leer_excel(ruta):
+    libro = load_workbook(ruta, read_only=True, data_only=True)
+    hoja = libro.active
+    filas = hoja.iter_rows(values_only=True)
+
+    encabezados = next(filas, None)
+    if not encabezados:
+        raise ValueError("El Excel está vacío.")
+
+    encabezados = [str(x).strip() if x is not None else "" for x in encabezados]
+    posiciones = {nombre: indice for indice, nombre in enumerate(encabezados)}
+
+    faltantes = [col for col in columnas_contables if col not in posiciones]
+    if faltantes:
+        raise ValueError(
+            "Faltan columnas en el Excel: " + ", ".join(faltantes)
+        )
+
+    registros = []
+    for numero, fila in enumerate(filas, start=2):
+        if not any(valor is not None for valor in fila):
+            continue
+
+        registro = {col: fila[posiciones[col]] for col in columnas_contables}
+        fecha_original = registro["Fecha"]
+
+        if isinstance(fecha_original, datetime):
+            fecha = fecha_original.date()
+        elif isinstance(fecha_original, date):
+            fecha = fecha_original
+        else:
+            try:
+                fecha = datetime.strptime(str(fecha_original).strip(), "%d/%m/%Y").date()
+            except ValueError:
+                try:
+                    fecha = datetime.strptime(str(fecha_original).strip(), "%Y-%m-%d").date()
+                except ValueError:
+                    raise ValueError(
+                        f"Fecha no válida en el Excel, fila {numero}: {fecha_original}"
+                    )
+
+        debito = convertir_decimal(registro["Débito"])
+        credito = convertir_decimal(registro["Crédito"])
+
+        if debito < 0 or credito < 0:
+            raise ValueError(
+                f"Débito o Crédito negativo en la fila {numero}. "
+                "Revisa la estructura del Excel."
+            )
+
+        if debito > 0 and credito > 0:
+            raise ValueError(
+                f"La fila {numero} tiene Débito y Crédito al mismo tiempo. "
+                "Se requiere revisión."
+            )
+
+        registro["Fecha"] = fecha
+        registro["Débito"] = debito
+        registro["Crédito"] = credito
+        registro["_fila_excel"] = numero
+        registro["_valor_firmado"] = debito if debito > 0 else -credito
+        registros.append(registro)
+
+    libro.close()
+
+    if not registros:
+        raise ValueError("El Excel no contiene registros contables.")
+
+    return registros
+
+def clave_conciliacion(fecha, valor):
+    return fecha, valor.quantize(Decimal("0.01"))
+
+def conciliar(movimientos_banco, registros_contables):
+    indices_contables = defaultdict(deque)
+
+    for indice, registro in enumerate(registros_contables):
+        valor = registro["_valor_firmado"]
+        if valor != 0:
+            clave = clave_conciliacion(registro["Fecha"], valor)
+            indices_contables[clave].append(indice)
+
+    conciliados = []
+    pendientes_banco = []
+    indices_usados = set()
+
+    for movimiento in movimientos_banco:
+        clave = clave_conciliacion(movimiento["Fecha"], movimiento["Valor"])
+        cola = indices_contables.get(clave)
+
+        if cola:
+            indice = cola.popleft()
+            indices_usados.add(indice)
+            registro = registros_contables[indice]
+
+            conciliados.append({
+                "Fecha banco": movimiento["Fecha"],
+                "Descripción banco": movimiento["Descripción"],
+                "Valor banco": movimiento["Valor"],
+                "Saldo banco": movimiento["Saldo"],
+                "Página PDF": movimiento["Página"],
+                "Cuenta": registro["Cuenta"],
+                "Fecha contable": registro["Fecha"],
+                "Documento": registro["IdCuentaContableDocumento"],
+                "Nota": registro["Nota"],
+                "Tercero": registro["IdTercero"],
+                "Débito": registro["Débito"],
+                "Verificado": registro["Verificado"],
+                "Crédito": registro["Crédito"],
+                "Fila Excel": registro["_fila_excel"]
+            })
+        else:
+            pendientes_banco.append(movimiento)
+
+    pendientes_contables = [
+        {k: v for k, v in registro.items() if not k.startswith("_")}
+        for indice, registro in enumerate(registros_contables)
+        if indice not in indices_usados
+    ]
+
+    return conciliados, pendientes_banco, pendientes_contables
+
+def guardar_resultado(ruta, movimientos_banco, conciliados, pendientes_banco, pendientes_contables):
+    libro = Workbook()
+    resumen = libro.active
+    resumen.title = "Resumen"
+
+    resumen.append(["Concepto", "Cantidad"])
+    resumen.append(["Movimientos extraídos del banco", len(movimientos_banco)])
+    resumen.append(["Registros contables", len(pendientes_contables) + len(conciliados)])
+    resumen.append(["Conciliados", len(conciliados)])
+    resumen.append(["Pendientes del banco", len(pendientes_banco)])
+    resumen.append(["Pendientes de contabilidad", len(pendientes_contables)])
+    resumen.append([])
+    resumen.append(["Criterio utilizado"])
+    resumen.append(["Coincidencia exacta por fecha y valor con signo."])
+    resumen.append(["Banco positivo = Débito; banco negativo = Crédito."])
+
+    hojas = [
+        ("Movimientos banco", movimientos_banco),
+        ("Conciliados", conciliados),
+        ("Pendientes banco", pendientes_banco),
+        ("Pendientes contab", pendientes_contables)
+    ]
+
+    for nombre, registros in hojas:
+        hoja = libro.create_sheet(nombre)
+        if not registros:
+            hoja.append(["Sin registros"])
+            continue
+
+        encabezados = list(registros[0].keys())
+        hoja.append(encabezados)
+
+        for registro in registros:
+            hoja.append([
+                float(valor) if isinstance(valor, Decimal)
+                else valor.isoformat() if isinstance(valor, date)
+                else valor
+                for valor in [registro.get(col) for col in encabezados]
+            ])
+
+    for hoja in libro.worksheets:
+        hoja.freeze_panes = "A2"
+        hoja.auto_filter.ref = hoja.dimensions
+        for columna in hoja.columns:
+            letra = columna[0].column_letter
+            ancho = min(max(len(str(celda.value or "")) for celda in columna) + 2, 42)
+            hoja.column_dimensions[letra].width = max(ancho, 12)
+
+    libro.save(ruta)
 
 @app.route("/", methods=["GET", "POST"])
 def inicio():
-
     resultado = None
     error = None
 
     if request.method == "POST":
-
         carpeta_cruce = None
-
         try:
+            archivo_pdf = request.files.get("archivo_pdf")
+            archivo_excel = request.files.get("archivo_excel")
 
-            archivo_a = request.files.get("archivo_a")
-            archivo_b = request.files.get("archivo_b")
+            if not archivo_pdf or not archivo_pdf.filename:
+                raise ValueError("Selecciona el extracto bancario en PDF.")
+            if not archivo_excel or not archivo_excel.filename:
+                raise ValueError("Selecciona el archivo contable en Excel.")
 
-            validar_archivo(archivo_a)
-            validar_archivo(archivo_b)
+            if Path(secure_filename(archivo_pdf.filename)).suffix.lower() != ".pdf":
+                raise ValueError("El extracto bancario debe ser un PDF.")
+            if Path(secure_filename(archivo_excel.filename)).suffix.lower() not in {".xlsx", ".xlsm"}:
+                raise ValueError("El archivo contable debe ser XLSX o XLSM.")
 
-            identificador_cruce = uuid.uuid4().hex
-
-            carpeta_cruce = carpeta_salida / identificador_cruce
+            identificador = uuid.uuid4().hex
+            carpeta_cruce = carpeta_salida / identificador
             carpeta_cruce.mkdir(parents=True)
 
-            ruta_a = carpeta_cruce / "archivoA.txt"
-            ruta_b = carpeta_cruce / "archivoB.txt"
+            ruta_pdf = carpeta_cruce / "extracto_bancario.pdf"
+            ruta_excel = carpeta_cruce / "archivo_contable.xlsx"
+            ruta_resultado = carpeta_cruce / "conciliacion_resultado.xlsx"
 
-            archivo_a.save(ruta_a)
-            archivo_b.save(ruta_b)
+            archivo_pdf.save(ruta_pdf)
+            archivo_excel.save(ruta_excel)
 
-            registros_a, columnas_a = cargar_archivo(ruta_a)
-            registros_b, columnas_b = cargar_archivo(ruta_b)
+            movimientos_banco = extraer_movimientos_pdf(ruta_pdf)
+            registros_contables = leer_excel(ruta_excel)
 
-            solo_a, solo_b, coincidencias = cruzar_archivos(
-                registros_a,
-                registros_b
+            conciliados, pendientes_banco, pendientes_contables = conciliar(
+                movimientos_banco, registros_contables
             )
 
-            guardar_archivo(
-                carpeta_cruce / "solo_archivo_A.txt",
-                solo_a,
-                columnas_a
+            guardar_resultado(
+                ruta_resultado,
+                movimientos_banco,
+                conciliados,
+                pendientes_banco,
+                pendientes_contables
             )
 
-            guardar_archivo(
-                carpeta_cruce / "solo_archivo_B.txt",
-                solo_b,
-                columnas_b
-            )
-
-            guardar_archivo(
-                carpeta_cruce / "coincidentes.txt",
-                coincidencias,
-                columnas_a
-            )
-
-            ruta_a.unlink()
-            ruta_b.unlink()
+            ruta_pdf.unlink(missing_ok=True)
+            ruta_excel.unlink(missing_ok=True)
 
             resultado = {
-                "id": identificador_cruce,
-                "total_a": len(registros_a),
-                "total_b": len(registros_b),
-                "solo_a": len(solo_a),
-                "solo_b": len(solo_b),
-                "coincidentes": len(coincidencias)
+                "id": identificador,
+                "movimientos_banco": len(movimientos_banco),
+                "registros_contables": len(registros_contables),
+                "conciliados": len(conciliados),
+                "pendientes_banco": len(pendientes_banco),
+                "pendientes_contables": len(pendientes_contables)
             }
 
-        except ValueError as e:
-            error = str(e)
-
-        except Exception as e:
-            error = f"Error al procesar los archivos: {e}"
-
+        except Exception as excepcion:
+            error = str(excepcion)
             if carpeta_cruce and carpeta_cruce.exists():
                 import shutil
-                shutil.rmtree(carpeta_cruce)
+                shutil.rmtree(carpeta_cruce, ignore_errors=True)
 
-    return render_template(
-        "index.html",
-        resultado=resultado,
-        error=error
-    )
+    return render_template("index.html", resultado=resultado, error=error)
 
-
-@app.route("/descargar/<identificador>/<nombre>")
-def descargar(identificador, nombre):
-
-    archivos_permitidos = {
-        "solo_archivo_A.txt",
-        "solo_archivo_B.txt",
-        "coincidentes.txt"
-    }
-
-    if nombre not in archivos_permitidos:
-        return "Archivo no permitido", 404
-
+@app.route("/descargar/<identificador>")
+def descargar(identificador):
     if not identificador.isalnum() or len(identificador) != 32:
-        return "Identificador no valido", 404
+        return "Identificador no válido", 404
 
     carpeta = carpeta_salida / identificador
-
     if not carpeta.is_dir():
         return "Resultado no encontrado", 404
 
     return send_from_directory(
         carpeta,
-        nombre,
+        "conciliacion_resultado.xlsx",
         as_attachment=True
     )
 
-
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=False)

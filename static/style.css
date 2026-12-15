@@ -1,326 +1,54 @@
-
-/* ==========================================
-   CONFIGURACION GENERAL
-========================================== */
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: #f3f5f9;
-    color: #1e293b;
+    margin: 0;
     min-height: 100vh;
+    background: #f3f5f8;
+    color: #182230;
+    font-family: Arial, sans-serif;
 }
-
-.container {
-    width: 90%;
-    max-width: 1050px;
-    margin: 40px auto;
+.contenedor { width: min(900px, 92%); margin: 55px auto; }
+header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.marca {
+    width: 54px; height: 54px; border-radius: 15px;
+    display: grid; place-items: center; background: #173f35;
+    color: white; font-weight: 700; font-size: 20px;
 }
-
-
-/* ==========================================
-   ENCABEZADO
-========================================== */
-
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #111827;
-    color: white;
-    padding: 22px 28px;
-    border-radius: 14px;
+h1 { margin: 0 0 7px; font-size: 27px; }
+header p, .nota { color: #667085; margin: 0; }
+.panel {
+    background: white; border: 1px solid #e4e7ec; border-radius: 16px;
+    padding: 28px; margin-bottom: 22px; box-shadow: 0 8px 25px #1822300a;
 }
-
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+h2 { margin: 0 0 22px; font-size: 19px; }
+form { display: grid; gap: 12px; }
+label { font-weight: 600; font-size: 14px; margin-top: 7px; }
+input[type=file] {
+    width: 100%; padding: 13px; border: 1px solid #d0d5dd;
+    border-radius: 9px; background: #fff;
 }
-
-.logo-icon {
-    background: #2563eb;
-    padding: 12px;
-    border-radius: 10px;
-    font-weight: bold;
-    font-size: 20px;
+button, .descarga {
+    display: inline-block; border: 0; border-radius: 9px;
+    background: #176b52; color: white; padding: 14px 18px;
+    font-size: 15px; font-weight: 700; text-decoration: none;
+    cursor: pointer; text-align: center; margin-top: 12px;
 }
-
-.logo h1 {
-    font-size: 23px;
+button:hover, .descarga:hover { background: #10533f; }
+.alerta {
+    margin-top: 15px; padding: 13px; border-radius: 8px;
+    background: #fff1f0; color: #a12b24;
 }
-
-.logo p {
-    color: #9ca3af;
-    font-size: 13px;
-    margin-top: 4px;
+.resumen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.resumen div {
+    padding: 16px; border: 1px solid #eaecf0; border-radius: 10px;
+    display: flex; justify-content: space-between; gap: 10px;
 }
-
-.status {
-    background: #14532d;
-    color: #86efac;
-    padding: 8px 13px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-
-/* ==========================================
-   INTRODUCCION
-========================================== */
-
-.intro {
-    margin: 35px 0 22px;
-}
-
-.intro h2 {
-    font-size: 27px;
-    margin-bottom: 10px;
-}
-
-.intro p {
-    color: #64748b;
-    line-height: 1.6;
-}
-
-
-/* ==========================================
-   SECCION DE ARCHIVOS
-========================================== */
-
-.upload-section,
-.results-section {
-    background: white;
-    padding: 28px;
-    border-radius: 14px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
-}
-
-.upload-section h3,
-.results-section h3 {
-    margin-bottom: 24px;
-    font-size: 19px;
-}
-
-.file-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
-.file-card {
-    border: 2px dashed #cbd5e1;
-    border-radius: 12px;
-    padding: 22px;
-    transition: 0.2s;
-}
-
-.file-card:hover {
-    border-color: #2563eb;
-    background: #f8faff;
-}
-
-.file-card label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 15px;
-}
-
-.file-card input {
-    width: 100%;
-    font-size: 13px;
-}
-
-.file-card p {
-    font-size: 12px;
-    color: #64748b;
-    margin-top: 12px;
-}
-
-
-/* ==========================================
-   BOTON COMPARAR
-========================================== */
-
-.compare-button {
-    width: 100%;
-    margin-top: 25px;
-    padding: 15px;
-    border: none;
-    border-radius: 9px;
-    background: #2563eb;
-    color: white;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.compare-button:hover {
-    background: #1d4ed8;
-}
-
-.compare-button:active {
-    transform: scale(0.99);
-}
-
-
-/* ==========================================
-   RESULTADOS
-========================================== */
-
-.results-section {
-    margin-top: 25px;
-}
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-}
-
-.summary-card {
-    padding: 22px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.summary-card span {
-    font-size: 13px;
-}
-
-.summary-card strong {
-    font-size: 30px;
-}
-
-.blue {
-    background: #eff6ff;
-    color: #2563eb;
-}
-
-.green {
-    background: #f0fdf4;
-    color: #16a34a;
-}
-
-.purple {
-    background: #f5f3ff;
-    color: #7c3aed;
-}
-
-
-/* ==========================================
-   LISTA DE DESCARGAS
-========================================== */
-
-.result-list {
-    margin-top: 25px;
-}
-
-.result-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 19px 0;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.result-item h4 {
-    font-size: 14px;
-    margin-bottom: 5px;
-}
-
-.result-item p {
-    font-size: 12px;
-    color: #64748b;
-}
-
-.result-item a {
-    text-decoration: none;
-    background: #eff6ff;
-    color: #2563eb;
-    padding: 10px 15px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: bold;
-    transition: 0.2s;
-}
-
-.result-item a:hover {
-    background: #dbeafe;
-}
-
-
-/* ==========================================
-   MENSAJES
-========================================== */
-
-.error-box {
-    margin-top: 20px;
-    padding: 16px;
-    background: #fef2f2;
-    color: #b91c1c;
-    border-radius: 9px;
-    border: 1px solid #fecaca;
-}
-
-.success-message {
-    margin-top: 20px;
-    padding: 15px;
-    background: #f0fdf4;
-    color: #15803d;
-    border-radius: 8px;
-    font-size: 13px;
-}
-
-
-/* ==========================================
-   PIE DE PAGINA
-========================================== */
-
-footer {
-    text-align: center;
-    margin-top: 35px;
-    color: #94a3b8;
-    font-size: 12px;
-}
-
-
-/* ==========================================
-   RESPONSIVE
-========================================== */
-
-@media (max-width: 650px) {
-
-    .container {
-        width: 94%;
-        margin: 20px auto;
-    }
-
-    .header {
-        padding: 18px;
-    }
-
-    .file-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .summary-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .result-item {
-        gap: 12px;
-    }
-
-    .intro h2 {
-        font-size: 23px;
-    }
+.resumen span { color: #667085; font-size: 14px; }
+.resumen strong { font-size: 20px; }
+.descarga { margin-top: 20px; }
+.nota { text-align: center; font-size: 13px; line-height: 1.5; }
+@media (max-width: 600px) {
+    .contenedor { margin: 25px auto; }
+    .panel { padding: 20px; }
+    .resumen { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
 }
