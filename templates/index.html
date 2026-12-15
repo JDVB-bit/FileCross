@@ -1,54 +1,134 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" color-scheme="light dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Conciliación bancaria</title>
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+    <title>Conciliación Bancaria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/geist/v2/rP2Hp2ywxg089UriCZOIHTs.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/geistmono/v2/co3DmWZ8kjZuErj9Ta3do6Pw0g.woff2">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <main class="contenedor">
-        <header>
-            <div class="marca">CB</div>
-            <div>
-                <h1>Conciliación bancaria</h1>
-                <p>Compara el extracto del banco con tus registros contables.</p>
+    <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+    <main id="main-content" class="shell">
+        <header class="header">
+            <div class="brand">
+                <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/>
+                </svg>
+                <span class="brand-text">Conciliación Bancaria</span>
             </div>
         </header>
 
-        <section class="panel">
-            <h2>Seleccionar archivos</h2>
-            <form method="POST" enctype="multipart/form-data">
-                <label for="archivo_pdf">Extracto bancario (PDF)</label>
-                <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required>
+        <section class="panel" aria-labelledby="upload-heading">
+            <h1 id="upload-heading" class="panel-title">Seleccionar archivos</h1>
+            <p class="panel-hint">Sube el extracto bancario en PDF y el archivo contable en Excel para generar el informe de conciliación.</p>
 
-                <label for="archivo_excel">Archivo contable (Excel)</label>
-                <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required>
+            <form method="POST" enctype="multipart/form-data" class="upload-form" novalidate>
+                <div class="file-field">
+                    <label for="archivo_pdf" class="file-label">
+                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="14 2 14 8 20 8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="16" y1="13" x2="8" y2="13" stroke-linecap="round"/>
+                            <line x1="16" y1="17" x2="8" y2="17" stroke-linecap="round"/>
+                            <polyline points="10 9 9 9 8 9" stroke-linecap="round"/>
+                        </svg>
+                        <span>Extracto bancario (PDF)</span>
+                    </label>
+                    <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off">
+                    <p id="pdf-hint" class="field-hint">PDF con texto seleccionable. Columnas: Fecha, Descripción, Valor, Saldo.</p>
+                </div>
 
-                <button type="submit">Procesar conciliación</button>
+                <div class="file-field">
+                    <label for="archivo_excel" class="file-label">
+                        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polyline points="14 2 14 8 20 8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="16" y1="13" x2="8" y2="13" stroke-linecap="round"/>
+                            <line x1="16" y1="17" x2="8" y2="17" stroke-linecap="round"/>
+                            <line x1="10" y1="9" x2="10" y2="9.01" stroke-linecap="round"/>
+                        </svg>
+                        <span>Archivo contable (Excel)</span>
+                    </label>
+                    <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required aria-describedby="excel-hint" autocomplete="off">
+                    <p id="excel-hint" class="field-hint">XLSX o XLSM con columnas: Cuenta, Fecha, IdCuentaContableDocumento, Nota, IdTercero, Débito, Verificado, Crédito.</p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Procesar conciliación
+                    </button>
+                </div>
+
+                {% if error %}
+                <div class="alert" role="alert" aria-live="assertive">
+                    <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" stroke-linecap="round"/>
+                        <line x1="12" y1="8" x2="12" y2="12" stroke-linecap="round"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16" stroke-linecap="round"/>
+                    </svg>
+                    <span>{{ error }}</span>
+                </div>
+                {% endif %}
             </form>
-            {% if error %}
-                <div class="alerta">{{ error }}</div>
-            {% endif %}
         </section>
 
         {% if resultado %}
-        <section class="panel">
-            <h2>Resultado del proceso</h2>
-            <div class="resumen">
-                <div><span>Movimientos banco</span><strong>{{ resultado.movimientos_banco }}</strong></div>
-                <div><span>Registros contables</span><strong>{{ resultado.registros_contables }}</strong></div>
-                <div><span>Conciliados</span><strong>{{ resultado.conciliados }}</strong></div>
-                <div><span>Pendientes del banco</span><strong>{{ resultado.pendientes_banco }}</strong></div>
-                <div><span>Pendientes contables</span><strong>{{ resultado.pendientes_contables }}</strong></div>
+        <section class="panel results-panel" aria-labelledby="results-heading">
+            <div class="panel-header">
+                <h2 id="results-heading" class="panel-title">Resultado del proceso</h2>
+                <span class="badge">{{ resultado.pestanas_procesadas }} pestaña{{ 's' if resultado.pestanas_procesadas != 1 else '' }} procesada{{ 's' if resultado.pestanas_procesadas != 1 else '' }}</span>
             </div>
-            <a class="descarga" href="{{ url_for('descargar', identificador=resultado.id) }}">
+
+            <div class="summary-grid" data-gap="summary">
+                <article class="summary-card">
+                    <div class="summary-label">Movimientos banco</div>
+                    <div class="summary-value">{{ resultado.movimientos_banco }}</div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-label">Registros contables</div>
+                    <div class="summary-value">{{ resultado.registros_contables }}</div>
+                </article>
+                <article class="summary-card accent">
+                    <div class="summary-label">Conciliados</div>
+                    <div class="summary-value">{{ resultado.conciliados }}</div>
+                    <div class="summary-rate">{{ "%.1f"|format(resultado.conciliados / resultado.movimientos_banco * 100) if resultado.movimientos_banco > 0 else "0" }}%</div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-label">Pendientes del banco</div>
+                    <div class="summary-value">{{ resultado.pendientes_banco }}</div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-label">Pendientes contables</div>
+                    <div class="summary-value">{{ resultado.pendientes_contables }}</div>
+                </article>
+            </div>
+
+            <hr class="ledger-line" aria-hidden="true">
+
+            <a class="btn btn-download" href="{{ url_for('descargar', identificador=resultado.id) }}">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polyline points="7 10 12 15 17 10" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="12" y1="15" x2="12" y2="3" stroke-linecap="round"/>
+                </svg>
                 Descargar informe de conciliación
             </a>
         </section>
         {% endif %}
 
-        <p class="nota">Los archivos se procesan localmente en este equipo. No se envían a servicios externos.</p>
+        <footer class="footer">
+            <p>Los archivos se procesan localmente en este equipo. No se envían a servicios externos.</p>
+        </footer>
     </main>
 </body>
 </html>
