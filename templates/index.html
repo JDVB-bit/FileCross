@@ -46,7 +46,7 @@
                         <span>Extracto bancario (PDF)</span>
                     </label>
                     <div class="file-drop-zone" id="pdfDropZone" data-input="archivo_pdf">
-                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off" hidden>
+                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off" hidden value="">
                         <div class="file-drop-content">
                             <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -84,7 +84,7 @@
                         <span>Archivo contable (Excel)</span>
                     </label>
                     <div class="file-drop-zone" id="excelDropZone" data-input="archivo_excel">
-                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm,.xls" required aria-describedby="excel-hint" autocomplete="off" hidden>
+                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm,.xls" required aria-describedby="excel-hint" autocomplete="off" hidden value="">
                         <div class="file-drop-content">
                             <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -293,13 +293,28 @@
             const excelInput = document.getElementById('archivo_excel');
 
             function validateForm() {
-                const hasPdf = (pdfInput.files && pdfInput.files.length > 0) || (pdfInput.value && pdfInput.value.length > 0);
-                const hasExcel = (excelInput.files && excelInput.files.length > 0) || (excelInput.value && excelInput.value.length > 0);
+                const hasPdf = pdfInput.files && pdfInput.files.length > 0;
+                const hasExcel = excelInput.files && excelInput.files.length > 0;
                 submitBtn.disabled = !(hasPdf && hasExcel);
+                
+                // Sync visual state for both drop zones
+                syncDropZoneState(document.getElementById('pdfDropZone'), pdfInput);
+                syncDropZoneState(document.getElementById('excelDropZone'), excelInput);
+            }
+            
+            function syncDropZoneState(zone, input) {
+                if (input.files && input.files.length > 0) {
+                    zone.classList.add('has-file');
+                } else {
+                    zone.classList.remove('has-file');
+                }
             }
 
             // Initial validation
             validateForm();
+            // Ensure drop zone visual state matches input state on load
+            syncDropZoneState(document.getElementById('pdfDropZone'), pdfInput);
+            syncDropZoneState(document.getElementById('excelDropZone'), excelInput);
 
             // Re-validate periodically as safety net (e.g., after programmatic file assignment)
             setInterval(validateForm, 500);
