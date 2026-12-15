@@ -18,7 +18,7 @@
     <main id="main-content" class="shell">
         <header class="header">
             <div class="brand">
-                <img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" aria-hidden="true">
+                <img class="brand-logo" src="{{ url_for('static', filename='logo.png') }}" alt="" onerror="this.src='{{ url_for('static', filename='logo.svg') }}'; this.onerror=null;" aria-hidden="true">
                 <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;">
                     <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/>
                 </svg>
@@ -84,7 +84,7 @@
                         <span>Archivo contable (Excel)</span>
                     </label>
                     <div class="file-drop-zone" id="excelDropZone" data-input="archivo_excel">
-                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required aria-describedby="excel-hint" autocomplete="off" hidden>
+                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm,.xls" required aria-describedby="excel-hint" autocomplete="off" hidden>
                         <div class="file-drop-content">
                             <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
