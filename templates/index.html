@@ -18,7 +18,8 @@
     <main id="main-content" class="shell">
         <header class="header">
             <div class="brand">
-                <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" aria-hidden="true">
+                <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;">
                     <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/>
                 </svg>
                 <span class="brand-text">Conciliación Bancaria</span>

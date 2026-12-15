@@ -3,41 +3,42 @@
    Direction: precise, calm, trustworthy
    World: financial documents, ledgers, ink on paper
    Signature: ledger-line accent
+   Colors: Black & Green (financial trust)
    ============================================================ */
 
 /* --- CSS Custom Properties (Design Tokens) --- */
 :root {
-  /* Neutral Ramp — Graphite (tinted toward ink/paper) */
+  /* Neutral Ramp — Pure Black/White for financial authority */
   --color-bg: #fafafa;
   --color-card: #ffffff;
-  --color-raised: #f4f4f5;
-  --color-hairline: #17171714; /* primary text at 8% */
-  --color-border: #1717171a;   /* primary text at 10% */
+  --color-raised: #f4f4f4;
+  --color-hairline: #00000014; /* black at 8% */
+  --color-border: #0000001a;   /* black at 10% */
 
-  --color-text: #171717;
-  --color-text-secondary: #525252;
-  --color-text-muted: #737373;
+  --color-text: #000000;
+  --color-text-secondary: #333333;
+  --color-text-muted: #666666;
 
-  /* Accent — Amber/Ember from the world of paper & ledgers */
-  --color-accent: #b45309;
-  --color-accent-hover: #92400e;
-  --color-accent-light: #fef3c7;
-  --color-accent-text: #78350f;
-  --color-accent-focus: #fef3c7;
+  /* Accent — Financial Green (trust, growth, reconciled) */
+  --color-accent: #006633;
+  --color-accent-hover: #005229;
+  --color-accent-light: #e6f4ec;
+  --color-accent-text: #004422;
+  --color-accent-focus: #b8e5d0;
 
   /* Semantic */
-  --color-positive: #16a34a;
-  --color-positive-bg: #dcfce7;
-  --color-positive-text: #15803d;
-  --color-negative: #dc2626;
-  --color-negative-bg: #fee2e2;
-  --color-negative-text: #b91c1c;
+  --color-positive: #007733;
+  --color-positive-bg: #e6f4ec;
+  --color-positive-text: #004422;
+  --color-negative: #cc0000;
+  --color-negative-bg: #fdeaea;
+  --color-negative-text: #880000;
 
   /* Alert */
-  --color-alert-bg: #fff1f0;
-  --color-alert-border: #ffccc7;
-  --color-alert-text: #a12b24;
-  --color-alert-icon: #a12b24;
+  --color-alert-bg: #fff0f0;
+  --color-alert-border: #ffcccc;
+  --color-alert-text: #aa0000;
+  --color-alert-icon: #aa0000;
 
   /* Badge variants */
   --color-badge-bg: var(--color-raised);
@@ -101,29 +102,29 @@
 /* --- Dark mode --- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #141415;
-    --color-card: #19191b;
-    --color-raised: #232325;
-    --color-hairline: #ededed14;
-    --color-border: #ededed1a;
-    --color-text: #ededed;
-    --color-text-secondary: #a1a1a6;
-    --color-text-muted: #85858b;
-    --color-accent: #f59e0b;
-    --color-accent-hover: #fbbf24;
-    --color-accent-light: #78350f;
-    --color-accent-text: #fef3c7;
-    --color-accent-focus: #78350f;
-    --color-positive: #4ade80;
-    --color-positive-bg: #064e3b;
-    --color-positive-text: #86efac;
-    --color-negative: #f87171;
-    --color-negative-bg: #7f1d1d;
-    --color-negative-text: #fca5a5;
-    --color-alert-bg: #7f1d1d;
-    --color-alert-border: #991b1b;
-    --color-alert-text: #fca5a5;
-    --color-alert-icon: #f87171;
+    --color-bg: #0a0a0a;
+    --color-card: #111111;
+    --color-raised: #1a1a1a;
+    --color-hairline: #ffffff14;
+    --color-border: #ffffff1a;
+    --color-text: #fafafa;
+    --color-text-secondary: #cccccc;
+    --color-text-muted: #999999;
+    --color-accent: #00cc66;
+    --color-accent-hover: #00e673;
+    --color-accent-light: #00331a;
+    --color-accent-text: #b3ffd9;
+    --color-accent-focus: #004422;
+    --color-positive: #00e673;
+    --color-positive-bg: #00331a;
+    --color-positive-text: #b3ffd9;
+    --color-negative: #ff4444;
+    --color-negative-bg: #330000;
+    --color-negative-text: #ffaaaa;
+    --color-alert-bg: #330000;
+    --color-alert-border: #550000;
+    --color-alert-text: #ff8888;
+    --color-alert-icon: #ff4444;
     --color-badge-bg: var(--color-raised);
     --color-badge-text: var(--color-text-muted);
     --color-badge-success-bg: var(--color-positive-bg);
@@ -165,7 +166,7 @@ body {
   transform: translateX(-50%);
   padding: var(--sp-2) var(--sp-4);
   background: var(--color-accent);
-  color: var(--color-accent-text);
+  color: var(--color-card);
   font-weight: 500;
   border-radius: var(--radius-control);
   z-index: 10000;
@@ -201,16 +202,27 @@ body {
   gap: var(--sp-3);
 }
 
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  flex-shrink: 0;
+  object-fit: cover;
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
+}
+
 .brand-mark {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   color: var(--color-accent);
   flex-shrink: 0;
+  display: none; /* hidden when logo exists */
 }
 
 .brand-text {
   font-size: var(--fs-2xl);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--lh-tight);
   letter-spacing: -0.02em;
   color: var(--color-text);
@@ -244,7 +256,7 @@ body {
 .panel-title {
   margin: 0;
   font-size: var(--fs-xl);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--lh-tight);
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -260,7 +272,7 @@ body {
 /* --- Badge --- */
 .badge {
   font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-badge-text);
   background: var(--color-badge-bg);
   padding: var(--sp-1) var(--sp-3);
@@ -419,7 +431,7 @@ body {
 
 .file-remove:hover {
   background: var(--color-positive);
-  color: white;
+  color: var(--color-card);
 }
 
 .file-remove:focus-visible {
@@ -447,7 +459,7 @@ body {
   border-radius: var(--radius-control);
   font-family: var(--font-ui);
   font-size: var(--fs-base);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
   text-decoration: none;
@@ -525,7 +537,7 @@ body {
   width: 100%;
   max-width: 360px;
   background: var(--color-accent);
-  color: white;
+  color: var(--color-card);
 }
 
 .btn-download:hover { background: var(--color-accent-hover); }
@@ -623,7 +635,7 @@ body {
 
 .summary-label {
   font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-muted);
@@ -632,7 +644,7 @@ body {
 
 .summary-value {
   font-size: var(--fs-3xl);
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--lh-tight);
   color: var(--color-text);
   font-family: var(--font-mono);
@@ -645,7 +657,7 @@ body {
 
 .summary-rate {
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-positive);
   font-family: var(--font-mono);
 }
