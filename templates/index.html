@@ -25,11 +25,14 @@
             </div>
         </header>
 
-        <section class="panel" aria-labelledby="upload-heading">
-            <h1 id="upload-heading" class="panel-title">Seleccionar archivos</h1>
+        <section class="panel upload-panel" aria-labelledby="upload-heading">
+            <div class="panel-header">
+                <h1 id="upload-heading" class="panel-title">Seleccionar archivos</h1>
+                <span class="badge" aria-label="Paso 1 de 2">Paso 1</span>
+            </div>
             <p class="panel-hint">Sube el extracto bancario en PDF y el archivo contable en Excel para generar el informe de conciliación.</p>
 
-            <form method="POST" enctype="multipart/form-data" class="upload-form" novalidate>
+            <form method="POST" enctype="multipart/form-data" class="upload-form" novalidate id="uploadForm">
                 <div class="file-field">
                     <label for="archivo_pdf" class="file-label">
                         <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -41,7 +44,30 @@
                         </svg>
                         <span>Extracto bancario (PDF)</span>
                     </label>
-                    <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off">
+                    <div class="file-drop-zone" id="pdfDropZone" data-input="archivo_pdf">
+                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off" hidden>
+                        <div class="file-drop-content">
+                            <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"/>
+                                <line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round"/>
+                            </svg>
+                            <span class="drop-text">Arrastra o haz clic para seleccionar</span>
+                            <span class="drop-hint">PDF con texto seleccionable</span>
+                        </div>
+                        <div class="file-selected" hidden>
+                            <svg class="selected-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="selected-name" id="pdfFileName"></span>
+                            <button type="button" class="file-remove" aria-label="Eliminar archivo PDF" data-target="archivo_pdf">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round"/>
+                                    <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     <p id="pdf-hint" class="field-hint">PDF con texto seleccionable. Columnas: Fecha, Descripción, Valor, Saldo.</p>
                 </div>
 
@@ -56,16 +82,50 @@
                         </svg>
                         <span>Archivo contable (Excel)</span>
                     </label>
-                    <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required aria-describedby="excel-hint" autocomplete="off">
+                    <div class="file-drop-zone" id="excelDropZone" data-input="archivo_excel">
+                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm" required aria-describedby="excel-hint" autocomplete="off" hidden>
+                        <div class="file-drop-content">
+                            <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"/>
+                                <line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round"/>
+                            </svg>
+                            <span class="drop-text">Arrastra o haz clic para seleccionar</span>
+                            <span class="drop-hint">XLSX o XLSM con 8 columnas requeridas</span>
+                        </div>
+                        <div class="file-selected" hidden>
+                            <svg class="selected-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="selected-name" id="excelFileName"></span>
+                            <button type="button" class="file-remove" aria-label="Eliminar archivo Excel" data-target="archivo_excel">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round"/>
+                                    <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                     <p id="excel-hint" class="field-hint">XLSX o XLSM con columnas: Cuenta, Fecha, IdCuentaContableDocumento, Nota, IdTercero, Débito, Verificado, Crédito.</p>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
-                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Procesar conciliación
+                    <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                        <span class="btn-content">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="btn-text">Procesar conciliación</span>
+                        </span>
+                        <span class="btn-loader" hidden>
+                            <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
+                                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round" stroke-opacity="1">
+                                    <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/>
+                                </path>
+                            </svg>
+                            <span>Procesando…</span>
+                        </span>
                     </button>
                 </div>
 
@@ -83,33 +143,33 @@
         </section>
 
         {% if resultado %}
-        <section class="panel results-panel" aria-labelledby="results-heading">
+        <section class="panel results-panel" aria-labelledby="results-heading" data-animate="slide-up">
             <div class="panel-header">
                 <h2 id="results-heading" class="panel-title">Resultado del proceso</h2>
-                <span class="badge">{{ resultado.pestanas_procesadas }} pestaña{{ 's' if resultado.pestanas_procesadas != 1 else '' }} procesada{{ 's' if resultado.pestanas_procesadas != 1 else '' }}</span>
+                <span class="badge success" aria-label="Completado">{{ resultado.pestanas_procesadas }} pestaña{{ 's' if resultado.pestanas_procesadas != 1 else '' }} procesada{{ 's' if resultado.pestanas_procesadas != 1 else '' }}</span>
             </div>
 
             <div class="summary-grid" data-gap="summary">
-                <article class="summary-card">
+                <article class="summary-card" style="--delay: 0ms">
                     <div class="summary-label">Movimientos banco</div>
-                    <div class="summary-value">{{ resultado.movimientos_banco }}</div>
+                    <div class="summary-value" data-count="{{ resultado.movimientos_banco }}">{{ resultado.movimientos_banco }}</div>
                 </article>
-                <article class="summary-card">
+                <article class="summary-card" style="--delay: 60ms">
                     <div class="summary-label">Registros contables</div>
-                    <div class="summary-value">{{ resultado.registros_contables }}</div>
+                    <div class="summary-value" data-count="{{ resultado.registros_contables }}">{{ resultado.registros_contables }}</div>
                 </article>
-                <article class="summary-card accent">
+                <article class="summary-card accent" style="--delay: 120ms">
                     <div class="summary-label">Conciliados</div>
-                    <div class="summary-value">{{ resultado.conciliados }}</div>
+                    <div class="summary-value" data-count="{{ resultado.conciliados }}">{{ resultado.conciliados }}</div>
                     <div class="summary-rate">{{ "%.1f"|format(resultado.conciliados / resultado.movimientos_banco * 100) if resultado.movimientos_banco > 0 else "0" }}%</div>
                 </article>
-                <article class="summary-card">
+                <article class="summary-card" style="--delay: 180ms">
                     <div class="summary-label">Pendientes del banco</div>
-                    <div class="summary-value">{{ resultado.pendientes_banco }}</div>
+                    <div class="summary-value" data-count="{{ resultado.pendientes_banco }}">{{ resultado.pendientes_banco }}</div>
                 </article>
-                <article class="summary-card">
+                <article class="summary-card" style="--delay: 240ms">
                     <div class="summary-label">Pendientes contables</div>
-                    <div class="summary-value">{{ resultado.pendientes_contables }}</div>
+                    <div class="summary-value" data-count="{{ resultado.pendientes_contables }}">{{ resultado.pendientes_contables }}</div>
                 </article>
             </div>
 
@@ -130,5 +190,167 @@
             <p>Los archivos se procesan localmente en este equipo. No se envían a servicios externos.</p>
         </footer>
     </main>
+
+    <script>
+        // File upload enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            initFileUploads();
+            initFormValidation();
+            initCounterAnimation();
+        });
+
+        function initFileUploads() {
+            const dropZones = document.querySelectorAll('.file-drop-zone');
+            
+            dropZones.forEach(zone => {
+                const inputId = zone.dataset.input;
+                const input = document.getElementById(inputId);
+                const dropContent = zone.querySelector('.file-drop-content');
+                const fileSelected = zone.querySelector('.file-selected');
+                const fileNameEl = zone.querySelector('.selected-name');
+                const removeBtn = zone.querySelector('.file-remove');
+
+                // Click to open file dialog
+                zone.addEventListener('click', (e) => {
+                    if (e.target === zone || e.target.closest('.file-drop-content') || e.target.closest('.drop-icon') || e.target.closest('.drop-text') || e.target.closest('.drop-hint')) {
+                        input.click();
+                    }
+                });
+
+                // Drag and drop
+                ['dragenter', 'dragover'].forEach(event => {
+                    zone.addEventListener(event, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        zone.classList.add('drag-over');
+                    });
+                });
+
+                ['dragleave', 'drop'].forEach(event => {
+                    zone.addEventListener(event, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        zone.classList.remove('drag-over');
+                    });
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    const files = e.dataTransfer.files;
+                    if (files.length) {
+                        input.files = files;
+                        updateFileDisplay(zone, input, files[0]);
+                        validateForm();
+                    }
+                });
+
+                // File input change
+                input.addEventListener('change', () => {
+                    if (input.files.length) {
+                        updateFileDisplay(zone, input, input.files[0]);
+                        validateForm();
+                    }
+                });
+
+                // Remove file
+                removeBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    input.value = '';
+                    updateFileDisplay(zone, input, null);
+                    validateForm();
+                });
+
+                function updateFileDisplay(zone, input, file) {
+                    const dropContent = zone.querySelector('.file-drop-content');
+                    const fileSelected = zone.querySelector('.file-selected');
+                    const fileNameEl = zone.querySelector('.selected-name');
+                    
+                    if (file) {
+                        dropContent.hidden = true;
+                        fileSelected.hidden = false;
+                        fileNameEl.textContent = file.name;
+                        zone.classList.add('has-file');
+                    } else {
+                        dropContent.hidden = false;
+                        fileSelected.hidden = true;
+                        fileNameEl.textContent = '';
+                        zone.classList.remove('has-file');
+                    }
+                }
+            });
+        }
+
+        function initFormValidation() {
+            const form = document.getElementById('uploadForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const pdfInput = document.getElementById('archivo_pdf');
+            const excelInput = document.getElementById('archivo_excel');
+
+            function validateForm() {
+                const hasPdf = pdfInput.files.length > 0;
+                const hasExcel = excelInput.files.length > 0;
+                submitBtn.disabled = !(hasPdf && hasExcel);
+            }
+
+            // Initial validation
+            validateForm();
+
+            // Show loading state on submit
+            form.addEventListener('submit', (e) => {
+                if (submitBtn.disabled) {
+                    e.preventDefault();
+                    return;
+                }
+                
+                const btnContent = submitBtn.querySelector('.btn-content');
+                const btnLoader = submitBtn.querySelector('.btn-loader');
+                
+                btnContent.hidden = true;
+                btnLoader.hidden = false;
+                submitBtn.disabled = true;
+                
+                // The form will submit normally, page will reload with results
+            });
+        }
+
+        function initCounterAnimation() {
+            const counters = document.querySelectorAll('.summary-value[data-count]');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        animateCounter(entry.target);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            counters.forEach(counter => observer.observe(counter));
+        }
+
+        function animateCounter(element) {
+            const target = parseInt(element.dataset.count, 10);
+            const duration = 800;
+            const startTime = performance.now();
+            const delay = parseInt(element.closest('.summary-card')?.style.getPropertyValue('--delay') || '0', 10);
+            
+            setTimeout(() => {
+                function update(currentTime) {
+                    const elapsed = currentTime - startTime - delay;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+                    const current = Math.floor(target * eased);
+                    element.textContent = current.toLocaleString();
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        element.textContent = target.toLocaleString();
+                    }
+                }
+                requestAnimationFrame(update);
+            }, delay);
+        }
+    </script>
 </body>
 </html>
