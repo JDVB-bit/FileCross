@@ -1,11 +1,12 @@
 """Report writer protocols and implementation."""
 
 from abc import ABC, abstractmethod
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from openpyxl import Workbook
+from config import config
 from domain import ReconciliationResult
 
 
@@ -18,12 +19,10 @@ class ReportWriter(ABC):
         ...
 
 
-class ExcelReportWriter(ReportWriter):
+class ExcelReportWriter:
     """Writes reconciliation results as a multi-sheet Excel file."""
 
     def write(self, result: ReconciliationResult, output_path: Path) -> None:
-        from openpyxl import Workbook
-
         libro = Workbook()
         self._write_resumen(libro, result)
         self._write_data_sheets(libro, result)
@@ -33,6 +32,15 @@ class ExcelReportWriter(ReportWriter):
     def _write_resumen(self, libro: Workbook, result: ReconciliationResult) -> None:
         resumen = libro.active
         resumen.title = "Resumen"
+
+        # Calculate balance totals from all movements (conciliados + pendientes_banco)
+        # Reconciled items have saldo_banco, pendientes_banco have saldo
+        saldos = [c.saldo_banco for c in result.conciliados] + [p.saldo for p in result.pendientes_banco]
+        saldo_banco_total = sum(saldos) if saldos else Decimal("0")
+
+        # For unmatched
+        pendientes_debito = sum(p.debito for p in result.pendientes_contables)
+        pendientes_credito = sum(p.credito for p in result.pendientes_contables)
 
         resumen.append(["Concepto", "Cantidad"])
         resumen.append(["Movimientos extraídos del banco", result.movimientos_banco_total])
@@ -53,10 +61,40 @@ class ExcelReportWriter(ReportWriter):
                 resumen.append([nombre])
 
         resumen.append([])
+        resumen.append(["Totales Conciliados"])
+        # Calculate totals
+        total_debito_conc = sum(c.debito for c in result.conciliados)
+        total_credito_conc = sum(c.credito for c in result.conciliados)
+        resumen.append(["Total Débito Conciliado", float(total_debito_conc)])
+        resumen.append(["Total Crédito Conciliado", float(total_credito_conc)])
+        resumen.append(["Diferencia (Débito - Crédito)", float(total_debito_conc - total_credito_conc)])
+
+        resumen.append([])
+        resumen.append(["Totales Pendientes Contables"])
+        resumen.append(["Total Débito Pendiente", float(pendientes_debito)])
+        resumen.append(["Total Crédito Pendiente", float(pendientes_credito)])
+
+        resumen.append([])
         resumen.append(["Criterio de conciliación"])
-        resumen.append(["Coincidencia exacta por fecha e importe con signo."])
+        resumen.append(["Coincidencia por fecha e importe con signo."])
+        resumen.append([f"Ventana de tolerancia: ±{config.DATE_TOLERANCE_DAYS} días."])
         resumen.append(["Banco positivo se compara con Débito; banco negativo con Crédito."])
         resumen.append(["Cada registro contable se utiliza como máximo una vez."])
+
+    def _get_all_movimientos(self, result: ReconciliationResult) -> list:
+        """Get all bank movements from result."""
+        movimientos = []
+        # From conciliados
+        for c in result.conciliados:
+            movimientos.append(c)
+        # From pendientes_banco
+        for p in result.pendientes_banco:
+            # Create a simple object with needed attributes
+            class MockMov:
+                def __init__(self, p):
+                    self.saldo = p.saldo
+            movimientos.append(MockMov(p))
+        return movimientos
 
     def _write_data_sheets(self, libro: Workbook, result: ReconciliationResult) -> None:
         sheets = [
@@ -162,7 +200,7 @@ class ExcelReportWriter(ReportWriter):
         ]
 
     def _formatear_fila(self, registro: dict, encabezados: list[str]) -> list:
-        """Format a row for Excel output."""
+        """Format a row for Excel output - prevent formula injection."""
         valores = []
         for col in encabezados:
             valor = registro.get(col)
@@ -170,6 +208,9 @@ class ExcelReportWriter(ReportWriter):
                 valores.append(float(valor))
             elif isinstance(valor, date):
                 valores.append(valor.isoformat())
+            elif isinstance(valor, str) and valor.startswith(('=', '+', '-', '@')):
+                # Prevent formula injection by prefixing with single quote
+                valores.append("'" + valor)
             else:
                 valores.append(valor)
         return valores

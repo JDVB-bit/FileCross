@@ -24,7 +24,7 @@ class ReconciliationService:
     ):
         self.bank_parser = bank_parser or create_bank_parser()
         self.accounting_parser = accounting_parser or create_accounting_parser()
-        self.engine = engine or ReconciliationEngine()
+        self.engine = engine or ReconciliationEngine(date_tolerance_days=config.DATE_TOLERANCE_DAYS)
         self.writer = writer or ExcelReportWriter()
 
     def process(self, pdf_bytes: bytes, excel_bytes: bytes) -> ReconciliationSummary:

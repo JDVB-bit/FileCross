@@ -1,8 +1,9 @@
 """Reconciliation engine - core matching logic."""
 
 from collections import defaultdict, deque
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from typing import Optional
 
 from config import config
 from domain import (
@@ -23,6 +24,15 @@ def reconciliation_key(fecha: date, valor: Decimal) -> tuple[date, Decimal]:
 class ReconciliationEngine:
     """Performs bank-to-accounting reconciliation."""
 
+    def __init__(self, date_tolerance_days: int = 3):
+        """
+        Initialize reconciliation engine.
+
+        Args:
+            date_tolerance_days: Number of days tolerance for date matching (±days)
+        """
+        self.date_tolerance_days = date_tolerance_days
+
     def reconcile(
         self,
         movimientos_banco: list[BankMovement],
@@ -31,7 +41,7 @@ class ReconciliationEngine:
         """
         Match bank movements to accounting records.
 
-        Matching rule: exact date and signed amount.
+        Matching rule: date within tolerance and signed amount.
         - Bank positive (income) matches accounting débito
         - Bank negative (expense) matches accounting crédito
         - Each accounting record used at most once
@@ -51,15 +61,35 @@ class ReconciliationEngine:
 
         # Match bank movements
         for movimiento in movimientos_banco:
-            clave = reconciliation_key(movimiento.fecha, movimiento.valor)
-            cola = indices_contables.get(clave)
+            matched = False
+
+            # Try exact date match first
+            clave_exacta = reconciliation_key(movimiento.fecha, movimiento.valor)
+            cola = indices_contables.get(clave_exacta)
 
             if cola:
                 idx = cola.popleft()
                 indices_usados.add(idx)
                 registro = registros_contables[idx]
                 conciliados.append(self._crear_conciliado(movimiento, registro))
+                matched = True
             else:
+                # Try with date tolerance
+                for days_offset in range(-self.date_tolerance_days, self.date_tolerance_days + 1):
+                    if days_offset == 0:
+                        continue  # Already tried exact
+                    fecha_ajustada = movimiento.fecha + timedelta(days=days_offset)
+                    clave_tolerancia = reconciliation_key(fecha_ajustada, movimiento.valor)
+                    cola_tol = indices_contables.get(clave_tolerancia)
+                    if cola_tol:
+                        idx = cola_tol.popleft()
+                        indices_usados.add(idx)
+                        registro = registros_contables[idx]
+                        conciliados.append(self._crear_conciliado(movimiento, registro))
+                        matched = True
+                        break
+
+            if not matched:
                 pendientes_banco.append(
                     UnmatchedBankMovement(
                         fecha=movimiento.fecha,

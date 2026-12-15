@@ -48,5 +48,8 @@ class Config:
     # Reconciliation key precision
     RECONCILIATION_QUANTIZE = Decimal("0.01")
 
+    # Date tolerance for reconciliation (days)
+    DATE_TOLERANCE_DAYS = 3
+
 
 config = Config()

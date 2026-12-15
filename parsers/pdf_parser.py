@@ -5,12 +5,16 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
+import logging
 
 import pdfplumber
 
 from config import config
 from domain import BankMovement
 from exceptions import ParseError, ValidationError
+
+
+logger = logging.getLogger(__name__)
 
 
 class PdfBankParser:
@@ -20,6 +24,7 @@ class PdfBankParser:
         """Extract movements from a bank statement PDF."""
         movimientos = []
         anio = None
+        lineas_no_parseadas = 0
 
         try:
             with pdfplumber.open(file_path) as documento:
@@ -33,6 +38,8 @@ class PdfBankParser:
                         movimiento = self._parsear_linea(linea, anio, pagina.page_number)
                         if movimiento:
                             movimientos.append(movimiento)
+                        elif linea.strip() and not linea.strip().startswith(("HASTA:", "FECHA", "SALDO")):
+                            lineas_no_parseadas += 1
 
         except pdfplumber.utils.exceptions.PdfminerException as e:
             raise ParseError("El PDF está corrupto o no es un PDF válido.", original=e) from e
@@ -44,6 +51,10 @@ class PdfBankParser:
                 "No se encontraron movimientos en el PDF. "
                 "Verifica que sea un extracto bancario con texto seleccionable."
             )
+
+        # Log warning for unparsed lines
+        if lineas_no_parseadas > 0:
+            logger.warning(f"{lineas_no_parseadas} líneas no se pudieron parsear en el PDF")
 
         return movimientos
 

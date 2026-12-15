@@ -63,9 +63,10 @@ class TestReconciliationEngine:
         assert result.conciliados[0].valor_banco == Decimal("-300.00")
 
     def test_no_match_wrong_date(self):
-        """Different dates don't match."""
+        """Different dates outside tolerance window don't match."""
+        # Use dates outside the 3-day tolerance window (15 vs 20 = 5 days apart)
         movimientos = [self._mov(15, "500.00")]
-        registros = [self._reg(16, debito="500.00")]
+        registros = [self._reg(20, debito="500.00")]
 
         result = self.engine.reconcile(movimientos, registros)
 
