@@ -1,5 +1,6 @@
 """Centralized configuration for the bank reconciliation tool."""
 
+import os
 from decimal import Decimal
 from pathlib import Path
 import re
@@ -9,7 +10,7 @@ class Config:
     """Application configuration constants."""
 
     # File handling
-    OUTPUT_DIR = Path("resultados")
+    OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", "resultados"))
     MAX_UPLOAD_MB = 30
     MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024
 

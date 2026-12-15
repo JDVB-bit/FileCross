@@ -4,8 +4,9 @@ Compares bank statement PDFs against Excel accounting records
 and produces a multi-sheet reconciliation report.
 """
 
-from flask import Flask, render_template, request, send_from_directory
+import os
 from pathlib import Path
+from flask import Flask, render_template, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 from config import config
@@ -18,10 +19,12 @@ from exceptions import (
     FileCrossError,
 )
 
+# Configure output directory from environment (for Render deployment)
+output_dir = Path(os.environ.get("OUTPUT_DIR", config.OUTPUT_DIR))
+output_dir.mkdir(parents=True, exist_ok=True)
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
-
-config.OUTPUT_DIR.mkdir(exist_ok=True)
 
 service = ReconciliationService()
 
@@ -70,7 +73,7 @@ def descargar(identificador):
     if not identificador.isalnum() or len(identificador) != 32:
         return "Identificador no válido", 404
 
-    carpeta = config.OUTPUT_DIR / identificador
+    carpeta = output_dir / identificador
     if not carpeta.is_dir():
         return "Resultado no encontrado", 404
 

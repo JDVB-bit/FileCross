@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: conciliacion-bancaria
+    env: python
+    region: frankfurt
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 app:app"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: OUTPUT_DIR
+        value: /opt/render/project/src/resultados
+    # Optional: persistent disk for keeping results between deploys (paid)
+    # disk:
+    #   name: resultados-disk
+    #   mountPath: /opt/render/project/src/resultados
+    #   sizeGB: 1
