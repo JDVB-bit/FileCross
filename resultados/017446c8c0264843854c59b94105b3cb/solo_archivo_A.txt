@@ -1,0 +1,3 @@
+﻿cedula;nombre;curso
+1001;Ana Torres;1001
+1004;Carlos Ruiz;1004

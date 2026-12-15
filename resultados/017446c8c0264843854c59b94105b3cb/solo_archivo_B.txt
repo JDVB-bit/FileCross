@@ -1,0 +1,3 @@
+﻿cedula;nombre;estado
+1006;Andres Lopez;Activo
+1007;Laura Mora;Activo

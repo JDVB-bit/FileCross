@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FileCross | Cruce de archivos</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">FC</span>
+
+                <div>
+                    <h1>FileCross - DiamantFerre</h1>
+            
+                </div>
+            </div>
+
+            <span class="status">Sistema local</span>
+        </header>
+
+
+        <section class="intro">
+            <h2>Cruce de información</h2>
+
+            <p>
+                Selecciona dos archivos planos para identificar
+                registros coincidentes y diferencias entre ellos.
+            </p>
+        </section>
+
+
+        <form method="POST"
+              enctype="multipart/form-data"
+              class="upload-form">
+
+            <section class="upload-section">
+
+                <h3>01. Seleccionar archivos</h3>
+
+                <div class="file-grid">
+
+                    <div class="file-card">
+
+                        <label for="archivo_a">
+                            Archivo A
+                        </label>
+
+                        <input
+                            type="file"
+                            id="archivo_a"
+                            name="archivo_a"
+                            accept=".txt"
+                            required
+                        >
+
+                        <p>Selecciona el primer archivo TXT.</p>
+
+                    </div>
+
+
+                    <div class="file-card">
+
+                        <label for="archivo_b">
+                            Archivo B
+                        </label>
+
+                        <input
+                            type="file"
+                            id="archivo_b"
+                            name="archivo_b"
+                            accept=".txt"
+                            required
+                        >
+
+                        <p>Selecciona el segundo archivo TXT.</p>
+
+                    </div>
+
+                </div>
+
+
+                <button type="submit" class="compare-button">
+                    Comparar archivos
+                </button>
+
+            </section>
+
+        </form>
+
+
+        {% if error %}
+
+        <section class="error-box">
+            <strong>Error:</strong> {{ error }}
+        </section>
+
+        {% endif %}
+
+
+        {% if resultado %}
+
+        <section class="results-section">
+
+            <h3>02. Resultados del cruce</h3>
+
+            <div class="summary-grid">
+
+                <div class="summary-card blue">
+                    <span>Solo en A</span>
+                    <strong>{{ resultado.solo_a }}</strong>
+                </div>
+
+                <div class="summary-card green">
+                    <span>Solo en B</span>
+                    <strong>{{ resultado.solo_b }}</strong>
+                </div>
+
+                <div class="summary-card purple">
+                    <span>Coincidentes</span>
+                    <strong>{{ resultado.coincidentes }}</strong>
+                </div>
+
+            </div>
+
+
+            <div class="result-list">
+
+                <div class="result-item">
+                    <div>
+                        <h4>Registros exclusivos de A</h4>
+                        <p>{{ resultado.solo_a }} registros</p>
+                    </div>
+
+                    <a href="{{ url_for(
+                        'descargar',
+                        identificador=resultado.id,
+                        nombre='solo_archivo_A.txt'
+                    ) }}">
+                        Descargar
+                    </a>
+                </div>
+
+
+                <div class="result-item">
+                    <div>
+                        <h4>Registros exclusivos de B</h4>
+                        <p>{{ resultado.solo_b }} registros</p>
+                    </div>
+
+                    <a href="{{ url_for(
+                        'descargar',
+                        identificador=resultado.id,
+                        nombre='solo_archivo_B.txt'
+                    ) }}">
+                        Descargar
+                    </a>
+                </div>
+
+
+                <div class="result-item">
+                    <div>
+                        <h4>Registros coincidentes</h4>
+                        <p>{{ resultado.coincidentes }} registros</p>
+                    </div>
+
+                    <a href="{{ url_for(
+                        'descargar',
+                        identificador=resultado.id,
+                        nombre='coincidentes.txt'
+                    ) }}">
+                        Descargar
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="success-message">
+                Cruce finalizado correctamente.
+            </div>
+
+        </section>
+
+        {% endif %}
+
+
+        <footer>
+            Hecho por Juan Vieda
+        </footer>
+
+    </main>
+
+</body>
+</html>
