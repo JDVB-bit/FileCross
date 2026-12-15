@@ -1,4 +1,0 @@
-﻿cedula;nombre;curso
-1002;Luis Perez;1002
-1003;Maria Gomez;1003
-1005;Sofia Diaz;1005
