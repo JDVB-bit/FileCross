@@ -1,1 +1,4 @@
 resultados/
+__pycache__/
+*.pyc
+nul
