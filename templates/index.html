@@ -238,19 +238,24 @@
                 zone.addEventListener('drop', (e) => {
                     const files = e.dataTransfer.files;
                     if (files.length) {
-                        input.files = files;
+                        // Use DataTransfer to set files (works in all modern browsers)
+                        const dt = new DataTransfer();
+                        dt.items.add(files[0]);
+                        input.files = dt.files;
                         updateFileDisplay(zone, input, files[0]);
                         validateForm();
                     }
                 });
 
-                // File input change
+                // File input change (covers click, drag-drop, programmatic)
                 input.addEventListener('change', () => {
                     if (input.files.length) {
                         updateFileDisplay(zone, input, input.files[0]);
-                        validateForm();
                     }
+                    validateForm();
                 });
+                // Also validate on input event as backup
+                input.addEventListener('input', validateForm);
 
                 // Remove file
                 removeBtn.addEventListener('click', (e) => {
@@ -288,13 +293,16 @@
             const excelInput = document.getElementById('archivo_excel');
 
             function validateForm() {
-                const hasPdf = pdfInput.files.length > 0;
-                const hasExcel = excelInput.files.length > 0;
+                const hasPdf = (pdfInput.files && pdfInput.files.length > 0) || (pdfInput.value && pdfInput.value.length > 0);
+                const hasExcel = (excelInput.files && excelInput.files.length > 0) || (excelInput.value && excelInput.value.length > 0);
                 submitBtn.disabled = !(hasPdf && hasExcel);
             }
 
             // Initial validation
             validateForm();
+
+            // Re-validate periodically as safety net (e.g., after programmatic file assignment)
+            setInterval(validateForm, 500);
 
             // Show loading state on submit
             form.addEventListener('submit', (e) => {
