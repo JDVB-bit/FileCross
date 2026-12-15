@@ -62,7 +62,7 @@
                         <span>Extracto bancario (PDF)</span>
                     </label>
                     <div class="file-drop-zone" id="pdfDropZone" data-input="archivo_pdf">
-                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off" hidden value="">
+                        <input id="archivo_pdf" name="archivo_pdf" type="file" accept=".pdf" required aria-describedby="pdf-hint" autocomplete="off" class="file-input-hidden" value="">
                         <div class="file-drop-content">
                             <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -100,7 +100,7 @@
                         <span>Archivo contable (Excel)</span>
                     </label>
                     <div class="file-drop-zone" id="excelDropZone" data-input="archivo_excel">
-                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" required aria-describedby="excel-hint" autocomplete="off" hidden value="">
+                        <input id="archivo_excel" name="archivo_excel" type="file" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" required aria-describedby="excel-hint" autocomplete="off" class="file-input-hidden" value="">
                         <div class="file-drop-content">
                             <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -395,6 +395,10 @@
 
         function initThemeToggle() {
             const toggle = document.getElementById('themeToggle');
+            if (!toggle) {
+                console.warn('Theme toggle button not found');
+                return;
+            }
             const html = document.documentElement;
             
             // Get saved theme or default to system preference
@@ -405,10 +409,14 @@
             applyTheme(initialTheme);
             
             toggle.addEventListener('click', () => {
-                const currentTheme = html.getAttribute('data-theme') || (prefersDark ? 'dark' : 'light');
-                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                applyTheme(newTheme);
-                localStorage.setItem('theme', newTheme);
+                try {
+                    const currentTheme = html.getAttribute('data-theme') || (prefersDark ? 'dark' : 'light');
+                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                    applyTheme(newTheme);
+                    localStorage.setItem('theme', newTheme);
+                } catch (err) {
+                    console.error('Theme toggle error:', err);
+                }
             });
             
             function applyTheme(theme) {
